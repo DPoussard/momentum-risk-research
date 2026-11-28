@@ -150,7 +150,7 @@ def test_shared_crsp_cache_downloaded_once(tmp_path, monkeypatch):
     from momentum_risk_project.wml_pipeline import file_sha256
 
     config = load_config()
-    assert config["paths"]["raw_cache"] == config["paths"]["daily_cache"]
+    config["paths"]["daily_cache"] = config["paths"]["raw_cache"]
 
     # Prepare valid public input files.
     from test_wml_pipeline import bundle

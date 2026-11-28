@@ -19,7 +19,7 @@ def test_common_windows_withhold_all_metrics_if_either_series_has_gap():
 def test_default_evaluation_uses_only_paper_and_disjoint_extension():
     from momentum_risk_project.aligned_comparison import WINDOWS
     assert set(WINDOWS)=={'paper_available_common','extension_disjoint'}
-    assert WINDOWS['paper_available_common']==('1927-07','2011-12')
+    assert WINDOWS['paper_available_common']==('1929-08','2011-12')
     assert WINDOWS['extension_disjoint']==('2012-01','2025-12')
 
 

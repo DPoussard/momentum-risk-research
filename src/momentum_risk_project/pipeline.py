@@ -13,6 +13,7 @@ from .plotting import replication_figures
 from .backtest import run_backtest
 from . import study
 from .risk_inputs import independent_risk
+from .model_risk import MODEL_STRATEGIES
 
 
 def verify_cache(cache,manifest_name="cache_manifest.json"):
@@ -261,7 +262,7 @@ def stock_reports(config,root,scope, *, force=False):
         for frame in frames.values():
             if "month" in frame:frame["month"]=pd.PeriodIndex(frame.month,freq="M")
         gross=pd.read_csv(private/"gross_reference_returns.csv",index_col=0);gross.index=pd.PeriodIndex(gross.index,freq="M")
-        study.export_study(root,config,frames,gross,{"unmanaged":None,"managed_own_risk":None},(scope,))
+        study.export_study(root,config,frames,gross,{"unmanaged":None, **{v:None for v in MODEL_STRATEGIES.values()}},(scope,))
     else:study.run_study(root,config=config,scopes=(scope,))
 
 

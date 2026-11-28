@@ -1,7 +1,8 @@
 """Interactive presentation charts; financial calculations stay in the package."""
 import plotly.graph_objects as go
 import pandas as pd
-COLORS={"Unmanaged":"#8293ab","Risk managed":"#0e8b7c"}
+from .model_risk import MODEL_STRATEGIES
+COLORS={"Unmanaged":"#8293ab","Risk managed":"#0e8b7c","Historical":"#0072B2","EWMA":"#009E73","GARCH":"#D55E00"}
 
 
 def style(fig,height=360,ytitle=None):
@@ -38,7 +39,7 @@ def fee_sensitivity(snapshot,view):
     q=snapshot.frames["metrics"]
     q=q.loc[q.window.eq(view.window)&q.method.eq(view.method)]
     fig=go.Figure()
-    for name,label in {"unmanaged":"Unmanaged","managed_own_risk":"Risk managed"}.items():
+    for name,label in {"unmanaged":"Unmanaged",MODEL_STRATEGIES[view.model]:"Risk managed"}.items():
         f=q.loc[q.strategy.eq(name)].sort_values("cost_bps_per_dollar")
         fig.add_trace(go.Scatter(x=f.cost_bps_per_dollar,y=f["Sharpe (rf=0)"],name=label,mode="lines+markers",line=dict(color=COLORS[label],width=2.5)))
     style(fig,320,"Net Sharpe · rf = 0")

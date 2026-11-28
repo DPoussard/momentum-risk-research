@@ -7,7 +7,7 @@ from .paths import project_root
 
 def main():
     root=project_root()
-    for path in sorted((root/"notebooks").glob("0[1-5]*.ipynb")):
+    for path in sorted((root/"notebooks").glob("0[1-7]*.ipynb")):
         notebook=nbformat.read(path,as_version=4)
         NotebookClient(notebook,timeout=300,kernel_name="python3",resources={"metadata":{"path":str(root)}}).execute()
         nbformat.write(notebook,path)

@@ -57,10 +57,19 @@ is the older published-aggregate diagnostic, not the primary scenario.
 
 Rebuilt daily history starts January 1927. There are 124 sessions through May;
 June is the first complete month-end 126-day estimate, applied in July. The common
-historical window is July 1927–December 2011; both source strategies use exactly
-those dates. The separate paper turnover test and 2012–2025 extension remain.
+historical window is August 1929–December 2011 to align with GARCH; all
+source/model comparisons use exactly those dates. The separate paper turnover test and 2012–2025 extension remain.
 
 Run `python run_all.py --force-build` to rebuild schema-2 artifacts, then the
 study and all result scopes. Unknown strict values remain diagnostics; they no
 longer cause the primary strategy to borrow benchmark weights. Previous shared-KF
 results are retained as a historical comparison, not advertised as own-risk.
+
+## Aligned multi-model study (2026-11-28)
+
+Historical risk alone first applies in July 1927; the current common comparison
+starts August 1929 after the GARCH 756-session warm-up. Historical, EWMA and GARCH
+all consume reconstructed daily WML, forecast 21-session risk and target 12% annual
+volatility. KF remains a separately managed gross Historical-risk benchmark.
+Notebook 06/07 and `model_risk.py` document exact timing, cache validation, stock
+costs and reusable calls. No missing-risk fallback is permitted.

@@ -1,8 +1,8 @@
-# Reproducible baseline; EWMA/GARCH remain separate planned extensions.
+# Aligned historical, EWMA and GARCH study; frozen licensed inputs.
 seed: 4576
 paths:
   raw_cache: data/raw/03_stock_full_20261031
-  daily_cache: data/raw/03_stock_full_20261031
+  daily_cache: data/raw/03_quality_daily_20261031
   stock_inputs: data/interim/stock_inputs
   build: data/processed/wml_current
   study: data/processed/stock_study
@@ -14,9 +14,9 @@ periods:
   raw_start: '1925-12-01'
   build_start: '1927-01'
   end: '2025-12'
-  study_start: '1927-07'
+  study_start: '1929-08'
 windows:
-  paper_available_common: ['1927-07', '2011-12']
+  paper_available_common: ['1929-08', '2011-12']
   paper_turnover_test: ['1951-03', '2010-12']
   extension_disjoint: ['2012-01', '2025-12']
 universe:
@@ -32,6 +32,9 @@ risk:
   window: 126
   trading_days_per_month: 21
   leverage_cap: 2.0
+  ewma_decay: 0.94
+  garch_estimation_window: 756
+  garch_distribution: normal
 costs:
   transaction_cost_bps: [0, 5, 10, 25, 50]
   baseline_bps: 10

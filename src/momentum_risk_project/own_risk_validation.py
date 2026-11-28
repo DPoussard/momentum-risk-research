@@ -10,6 +10,7 @@ from .config import configured_path
 from .dashboard import load_snapshot, STRATEGIES, METHOD_LABELS
 from .data import clean_momentum
 from .risk_inputs import independent_risk
+from .model_risk import model_risk, MODEL_STRATEGIES
 from .wml_pipeline import load_build, file_sha256
 
 
@@ -32,8 +33,11 @@ def audit_own_risk(root=None):
     for column, expected in [("Rebuilt unmanaged", monthly), ("Rebuilt managed", monthly * own.weight),
                              ("KF unmanaged", kf_monthly), ("KF managed", kf_monthly * kf.weight)]:
         np.testing.assert_allclose(gross[column], expected, atol=1e-12)
+    model_risks, _ = model_risk(build, months, config["risk"], folder, allow_fit=False)
+    for model in ["ewma", "garch"]:
+        np.testing.assert_allclose(gross["Rebuilt "+model.upper()], monthly*model_risks[model].weight, atol=1e-12)
     funded = snapshot.frames["funded_monthly"]
-    for strategy, weight in [("unmanaged", pd.Series(1., index=months)), ("managed_own_risk", own.weight)]:
+    for strategy, weight in [("unmanaged", pd.Series(1., index=months)), *[(MODEL_STRATEGIES[k],v.weight) for k,v in model_risks.items()]]:
         for cost in snapshot.costs:
             ledger = funded.loc[funded.strategy.eq(strategy) & funded.cost_bps_per_dollar.eq(cost)].set_index("month").reindex(months)
             assert ledger.state.eq("ok").all()
@@ -43,15 +47,16 @@ def audit_own_risk(root=None):
             np.testing.assert_allclose(ledger.net_return, ledger.postcost_nav / ledger.pretrade_nav * (1 + ledger.gross_factor_return) - 1, atol=1e-12)
     checks = 0
     metrics = snapshot.frames["metrics"]
-    for window in config["windows"]:
-        for method in METHOD_LABELS:
-            for cost in snapshot.costs:
-                view = snapshot.select(window, method=method, cost=cost)
-                for strategy, label in STRATEGIES.items():
-                    expected = metrics.loc[metrics.window.eq(window) & metrics.method.eq(method) & metrics.strategy.eq(strategy) & metrics.cost_bps_per_dollar.eq(cost)].iloc[0]
-                    for key, value in view.metrics.loc[label].items():
-                        np.testing.assert_allclose(value, expected[key], atol=1e-12)
-                checks += 1
+    for model in MODEL_STRATEGIES:
+        for window in config["windows"]:
+            for method in METHOD_LABELS:
+                for cost in snapshot.costs:
+                    view = snapshot.select(window, method=method, cost=cost, model=model)
+                    for strategy, label in {"unmanaged":"Unmanaged",MODEL_STRATEGIES[model]:"Risk managed"}.items():
+                        expected = metrics.loc[metrics.window.eq(window) & metrics.method.eq(method) & metrics.strategy.eq(strategy) & metrics.cost_bps_per_dollar.eq(cost)].iloc[0]
+                        for key, value in view.metrics.loc[label].items():
+                            np.testing.assert_allclose(value, expected[key], atol=1e-12)
+                    checks += 1
     baseline = root / "data/interim/refactor_baseline_20261101/raw_sha256.json"
     raw_count = 0
     if baseline.exists():

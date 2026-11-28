@@ -4,6 +4,8 @@ import streamlit as st
 from momentum_risk_project.dashboard import (
     load_snapshot, DashboardDataError, WINDOW_LABELS, METHOD_LABELS,
 )
+from momentum_risk_project.model_risk import MODEL_LABELS
+from momentum_risk_project.evaluation import describe
 from momentum_risk_project.dashboard_charts import lines,monthly_account,fee_sensitivity
 
 st.set_page_config(page_title="Momentum | Research Desk",page_icon="↗",layout="wide",initial_sidebar_state="expanded")
@@ -47,6 +49,8 @@ with st.sidebar:
     st.caption(f"{start} — {end} · monthly returns")
     source_label=st.selectbox("Return source",["Rebuilt WML · own risk","KF WML · gross benchmark"],key="source")
     source="KF" if source_label.startswith("KF") else "rebuilt"
+    if source=="KF": st.session_state["risk_model"]="historical"
+    risk_model=st.selectbox("Risk estimator",list(MODEL_LABELS),format_func=lambda x:MODEL_LABELS[x],key="risk_model",disabled=source=="KF")
     if "basis" not in st.session_state:
         st.session_state["basis"]="Net of trading costs"
     if source=="KF":
@@ -64,11 +68,12 @@ with st.sidebar:
         st.caption("Funded account: actual buys/sells and fees funded from NAV. Paper-style views use normalized-leg half-turnover.")
     st.divider()
     st.markdown("**Risk model**")
-    st.caption(f"Realized volatility · {c['risk']['window']} sessions\n\n{c['risk']['annual_target']:.0%} annual target · {'own-stock daily risk' if source=='rebuilt' else 'KF daily risk'}")
+    model_description={"historical":f"Rolling squared returns · {c['risk']['window']} sessions", "ewma":f"EWMA · decay {c['risk']['ewma_decay']}", "garch":f"GARCH(1,1) · {c['risk']['garch_estimation_window']} sessions · {c['risk']['garch_distribution']}"}
+    st.caption(f"{model_description[risk_model]}\n\n{c['risk']['annual_target']:.0%} annual target · {'own-stock daily risk' if source=='rebuilt' else 'KF daily risk'}")
     st.markdown('<span class="status">● Verified saved scenarios</span>',unsafe_allow_html=True)
 
 try:
-    view=snapshot.select(window,source=source,basis=basis,cost=float(fee),method=method)
+    view=snapshot.select(window,source=source,basis=basis,cost=float(fee),method=method,model=risk_model)
     wealth,drawdown=view.curves(float(capital))
 except DashboardDataError as error:
     st.error(str(error));st.stop()
@@ -92,9 +97,9 @@ cols[0].metric("Managed Sharpe",f"{managed['Sharpe (rf=0)']:.3f}",f"{managed['Sh
 cols[1].metric("Annual mean return",f"{managed['Annualized Mean Return']:.2%}",f"{100*(managed['Annualized Mean Return']-plain['Annualized Mean Return']):+.2f} pp",border=True,help="12 times monthly arithmetic mean; distinct from CAGR.")
 cols[2].metric("Annual volatility",f"{managed['Annualized Volatility']:.2%}",f"{100*(managed['Annualized Volatility']-plain['Annualized Volatility']):+.2f} pp",delta_color="inverse",border=True)
 cols[3].metric("Maximum drawdown",f"{managed['Maximum Drawdown']:.2%}",f"{100*(managed['Maximum Drawdown']-plain['Maximum Drawdown']):+.2f} pp",border=True,help="Includes starting wealth. A positive difference means a less severe drawdown.")
-st.caption(f"{'Net' if basis=='net' else 'Gross'} performance · "+(f"{fee:g}bp one-way · {METHOD_LABELS[method]}" if source=='rebuilt' and basis=='net' else 'no trading-cost deduction')+" · deltas compare risk managed with unmanaged")
+st.caption(f"{MODEL_LABELS[risk_model]} · {'Net' if basis=='net' else 'Gross'} performance · "+(f"{fee:g}bp one-way · {METHOD_LABELS[method]}" if source=='rebuilt' and basis=='net' else 'no trading-cost deduction')+" · deltas compare risk managed with unmanaged")
 
-overview,costs,data=st.tabs(["Performance","Trading & costs","Data & methodology"])
+overview,comparison,costs,data=st.tabs(["Performance","Model comparison","Trading & costs","Data & methodology"])
 with overview:
     with st.container(border=True):
         row,options=st.columns([4,2])
@@ -130,6 +135,33 @@ with overview:
         monthly=view.returns.copy();monthly.index=monthly.index.to_timestamp("M")
         st.plotly_chart(lines(monthly,ytitle="Monthly simple return",height=270,percent=True),width="stretch",key="monthly_returns")
 
+with comparison:
+    st.subheader("Unmanaged, Historical, EWMA and GARCH")
+    st.caption(f"Identical evaluation dates: {start} to {end}. All models use reconstructed WML; the selected cost and accounting apply to every line.")
+    if source=="KF":
+        st.info("Select Rebuilt WML for the four-strategy comparison. KF remains a separate gross historical-risk benchmark.")
+    else:
+        all_returns=snapshot.model_comparison(window,basis=basis,cost=float(fee),method=method)
+        import pandas as pd
+        all_wealth=(1+all_returns).cumprod()*capital
+        all_wealth.index=all_returns.index.to_timestamp("M")
+        all_wealth=pd.concat([pd.DataFrame(float(capital),index=[all_returns.index[0].to_timestamp()],columns=all_returns.columns),all_wealth])
+        st.plotly_chart(lines(all_wealth,ytitle="Portfolio value ($)",height=400,log=True),width="stretch",key="all_model_wealth")
+        stats=pd.DataFrame({k:describe(all_returns[k]) for k in all_returns})
+        labels={"Annualized Mean Return":"Annual mean","Annualized Volatility":"Annual volatility","Sharpe (rf=0)":"Sharpe (rf = 0)","CAGR":"CAGR","Maximum Drawdown":"Max drawdown","Worst month":"Worst month"}
+        formatted=stats.loc[list(labels)].rename(index=labels).astype(object)
+        for metric in formatted.index:
+            formatted.loc[metric]=[f"{x:.3f}" if metric.startswith("Sharpe") else f"{x:.2%}" for x in formatted.loc[metric]]
+        st.dataframe(formatted,width="stretch",height=265)
+        st.plotly_chart(lines(all_wealth/all_wealth.cummax()-1,ytitle="Drawdown",percent=True),width="stretch",key="all_model_drawdown")
+        sigma=snapshot.frames["model_forecasts"].copy()
+        sigma.index=sigma.index+1
+        sigma=sigma.reindex(all_returns.index).rename(columns=MODEL_LABELS)*12**.5
+        sigma.index=all_returns.index.to_timestamp("M")
+        st.plotly_chart(lines(sigma,ytitle="Forecast volatility · annualized",percent=True),width="stretch",key="all_model_forecasts")
+        st.caption("Forecasts shown at their holding month use only the previous month-end information. Gross and net results are separate views; no model fits run in the interface.")
+        st.download_button("Download aligned model returns",data=all_returns.to_csv().encode(),file_name=f"aligned_models_{window}_{basis}_{view.cost:g}bps.csv",mime="text/csv",key="all_model_download")
+
 with costs:
     if source=="KF":
         st.info("Stock-level turnover and trading costs are unavailable for the published KF benchmark. Select Rebuilt WML to inspect the stock-cost study.")
@@ -161,8 +193,8 @@ with data:
     a,b=st.columns(2)
     with a,st.container(border=True):
         st.markdown("**Data & timing**")
-        st.markdown("Value-weighted winner-minus-loser deciles. Monthly portfolio returns; each strategy’s own daily squared returns forecast its risk. The previous month's final session sets the next month's weight.")
-        st.markdown(f"**Risk settings:** {c['risk']['window']} daily observations · {c['risk']['trading_days_per_month']} sessions per month · {c['risk']['annual_target']:.0%} annual target.")
+        st.markdown("Value-weighted winner-minus-loser deciles. Monthly portfolio returns; each estimator uses its strategy's own daily WML history. The previous month's final session sets the next month's weight.")
+        st.markdown(f"**Risk settings:** {model_description[risk_model]} · {c['risk']['trading_days_per_month']} forecast sessions · {c['risk']['annual_target']:.0%} annual target.")
         st.markdown("**Source:** Kenneth French public deciles; rebuilt portfolios use authorized CRSP/WRDS extracts. No downloads or fits run from this interface.")
     with b,st.container(border=True):
         record=view.coverage.iloc[0]
@@ -170,10 +202,10 @@ with data:
         st.metric("Own-stock risk forecasts",f"{int(record.own_stock_risk_forecasts):,} / {len(view.returns):,}")
         st.caption(f"Strict monthly returns available: {int(record.strict_DM_monthly_returns):,}. Complete continuous strict-account months in this view: {int(record.strict_continuous_account_known_months):,}.")
         st.markdown("Unavailable forecasts are **unknown, not cash**. The primary reconstructed strategy estimates risk from its own daily returns under the stated zero scenario. Strict unresolved valuations are retained separately; no KF weights or cash fill are substituted.")
-    st.caption("The common evaluation starts in July 1927: reconstructed daily history starts in January and needs a complete 126-session month-end forecast. The 2012–2025 extension is post-sample, not entirely post-publication.")
+    st.caption("The common historical evaluation starts in August 1929: GARCH needs 756 prior trading sessions and first supplies a July 1929 month-end forecast. Unmanaged, Historical, EWMA, GARCH and KF comparisons use identical dates. The extension remains January 2012–December 2025.")
     with st.expander("Return and cost assumptions"):
         st.markdown("Ordinary monthly stock-return gaps use the accepted zero assumption. The primary scenario includes recorded delisting components once, retains published numeric components and assumes unobserved increments zero; strict diagnostics preserve unknown terminal values. Zero terminal return is not a claim of zero liquidation value. Multi-session numeric components are booked on their observed endpoint, with unavailable intervening values zero. No short-borrow fee, rebate, variable impact or delayed cash-timing model is inferred. Financing is zero.")
-        st.markdown("The paper turnover test uses its separate March 1951–December 2010 window. EWMA and GARCH are not integrated yet; the current interface exposes only the validated historical-risk model.")
+        st.markdown("The paper turnover test uses its separate March 1951–December 2010 window. Historical (126 sessions), EWMA (decay 0.94, 126-session initialization) and GARCH(1,1) (756 sessions, normal innovations) are available. All forecast 21-session monthly risk and target 12% annual volatility.")
     with st.expander("Reproduce this study"):
         st.code("python run_all.py\npython -m pytest -p no:cacheprovider tests/ -q",language="bash")
         st.caption("See README, Notebook 03's opening source specification and Notebook 05 for definitions, sources and validation.")
@@ -183,7 +215,7 @@ st.divider()
 left,right=st.columns([3,2])
 with left:
     st.caption("Export this view · monthly returns, rebased wealth and drawdown")
-    st.download_button("Download monthly CSV",data=view.download(float(capital)),file_name=f"momentum_{window}_{source}_{basis}_{view.cost:g}bps.csv",mime="text/csv",key="download_csv")
+    st.download_button("Download monthly CSV",data=view.download(float(capital)),file_name=f"momentum_{window}_{source}_{risk_model}_{basis}_{view.cost:g}bps.csv",mime="text/csv",key="download_csv")
 with right:
     st.caption("Save the exact settings and study fingerprint")
     st.download_button("Download scenario JSON",data=json.dumps(view.metadata(snapshot,float(capital)),indent=2),file_name="momentum_scenario.json",mime="application/json",key="download_settings")

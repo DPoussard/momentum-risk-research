@@ -23,6 +23,8 @@ def load_config(path=None, *, root=None):
     if not np.isfinite(r["annual_target"]) or r["annual_target"]<=0 or not isinstance(r["window"],int) or r["window"]<1 or r["trading_days_per_month"]<1:
         raise ValueError("Invalid risk settings")
     if not np.isfinite(r["leverage_cap"]) or r["leverage_cap"]!=2.0:raise ValueError("The named managed_cap_2x baseline requires a 2.0 leverage cap")
+    if not 0 < r.get("ewma_decay", .94) < 1 or r.get("garch_estimation_window", 756) < 100 or r.get("garch_distribution", "normal") not in {"normal", "t"}:
+        raise ValueError("Invalid EWMA/GARCH settings")
     rates=cost["transaction_cost_bps"]
     if not rates or len(set(rates))!=len(rates) or not all(np.isfinite(x) and x>=0 for x in rates) or cost["baseline_bps"] not in rates or 0 not in rates:
         raise ValueError("Costs need unique nonnegative rates including zero and baseline")

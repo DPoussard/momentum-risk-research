@@ -18,10 +18,10 @@ def dashboard_root(tmp_path):
     folder=tmp_path/c['paths']['study'];folder.mkdir(parents=True)
     months=pd.period_range('2000-01',periods=6,freq='M',name='month')
     u=np.array([-.02,.01,.03,.015,-.01,.02]);m=.6*u+.005
-    gross=pd.DataFrame({'KF unmanaged':u+.001,'Rebuilt unmanaged':u,'KF managed':m+.001,'Rebuilt managed':m},index=months)
+    gross=pd.DataFrame({'KF unmanaged':u+.001,'Rebuilt unmanaged':u,'KF managed':m+.001,'Rebuilt managed':m,'Rebuilt EWMA':m*.9,'Rebuilt GARCH':m*.8},index=months)
     gross.to_csv(folder/'gross_reference_returns.csv')
     ledgers=[];appendix=[];metric_rows=[]
-    for name,r,weight in [('unmanaged',u,1.),('managed_own_risk',m,.6)]:
+    for name,r,weight in [('unmanaged',u,1.),('managed_own_risk',m,.6),('managed_ewma',m*.9,.54),('managed_garch',m*.8,.48)]:
         for cost in c['costs']['transaction_cost_bps']:
             x=1/(1+2*cost/10000);net=x*(1+r)-1;ends=np.cumprod(1+net)
             f=pd.DataFrame({'month':months,'factor_weight':weight,'state':'ok','gross_factor_return':r,'net_return':net,
@@ -42,9 +42,10 @@ def dashboard_root(tmp_path):
     coverage.to_csv(folder/'coverage.csv',index=False)
     pd.DataFrame({'window':list(c['windows']),'value':[1.,1.,1.]}).to_csv(folder/'turnover.csv',index=False)
     pd.DataFrame({'window':list(c['windows']),'value':[1.,1.,1.]}).to_csv(folder/'cutoffs.csv',index=False)
+    pd.DataFrame({'historical':.04,'ewma':.035,'garch':.045},index=months-1).to_csv(folder/'model_forecasts.csv')
     (tmp_path/'source.txt').write_text('frozen source evidence')
     (tmp_path/'code.txt').write_text('fixed synthetic study code')
-    manifest={'config_digest':config_digest(c),'cost_bps_per_dollar':c['costs']['transaction_cost_bps'],'risk':c['risk'],
+    manifest={'models':['historical','ewma','garch'],'config_digest':config_digest(c),'cost_bps_per_dollar':c['costs']['transaction_cost_bps'],'risk':c['risk'],
         'risk_inputs':{'rebuilt':'reconstructed daily WML only','KF':'KF daily WML only','fallback':False},'input_sha256':{'source.txt':file_sha256(tmp_path/'source.txt')},'code_sha256':{'code.txt':file_sha256(tmp_path/'code.txt')},
         'output_sha256':{str(p.relative_to(tmp_path)):file_sha256(p) for p in folder.glob('*.csv')}}
     (folder/'run.json').write_text(json.dumps(manifest))
@@ -144,3 +145,29 @@ def test_legacy_shared_risk_manifest_is_rejected(dashboard_root):
     path.write_text(json.dumps(manifest))
     with pytest.raises(DashboardDataError, match='shared-KF-risk'):
         load_snapshot(dashboard_root)
+
+
+def test_models_use_same_dates_and_model_specific_cost_ledgers(dashboard_root):
+    s=load_snapshot(dashboard_root)
+    all_returns=s.model_comparison('extension_disjoint',cost=10)
+    assert list(all_returns)==['Unmanaged','Historical','EWMA','GARCH']
+    assert len(all_returns)==3 and all_returns.notna().all().all()
+    for model in ['historical','ewma','garch']:
+        v=s.select('extension_disjoint',model=model,cost=10)
+        assert v.metadata(s,10000)['risk_model']==model
+        np.testing.assert_allclose(v.returns['Risk managed'],all_returns[model.upper() if model!='historical' else 'Historical'])
+    with pytest.raises(DashboardDataError,match='KF benchmark'):
+        s.select('extension_disjoint',source='KF',basis='gross',model='garch')
+
+def test_frontend_selects_ewma_garch_and_resets_kf(dashboard_root,monkeypatch):
+    from streamlit.testing.v1 import AppTest
+    monkeypatch.setenv('MOMENTUM_PROJECT_ROOT',str(dashboard_root))
+    at=AppTest.from_file(str(Path(__file__).resolve().parents[1]/'app/streamlit_app.py')).run(timeout=25)
+    first=at.metric[0].value
+    at.selectbox(key='risk_model').select('ewma').run()
+    assert not at.exception and at.metric[0].value!=first
+    at.selectbox(key='risk_model').select('garch').run()
+    assert not at.exception
+    at.selectbox(key='source').select('KF WML · gross benchmark').run()
+    assert not at.exception and at.selectbox(key='risk_model').disabled
+    assert at.selectbox(key='risk_model').value=='historical'

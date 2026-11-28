@@ -11,6 +11,7 @@ The repository now follows the course hierarchy: reusable logic in `src`, four t
 - **03:** document all data sources, field/flag rules and assumptions; inspect the package-built stock WML and script-generated KF comparisons. The complete processing specification and official links remain at its beginning.
 - **04:** unpack the factor-scaling cost proxy for teaching and check the reusable engine/script report.
 - **05:** display script-generated stock-cost results and validate short stock-account/API examples.
+- **06–07:** independently managed EWMA and GARCH with identical baseline dates, gross/net stock-account results, forecast evaluation and package/test guides.
 - **Frontend MVP (2026-11-01):** completed the English Streamlit research desk with sample/source/cost switching, interactive performance and trading charts, coverage explanations and CSV/JSON exports. Saved scenarios are verified against their own generated ledgers; primary strategies now use independent daily-risk sources. See [startup instructions](#research-frontend-mvp).
 
 **Independent risk sources:** the rebuilt strategy now estimates risk only from
@@ -28,21 +29,29 @@ intervening observations zero. Strict unresolved-value diagnostics remain parall
 No already-aggregated WML gaps, missing forecasts or non-existent prehistory are
 filled with cash/zeros to force coverage.
 
-The common historical comparison is **1927-07–2011-12**, not the former KF-only
-May start. Reconstructed daily portfolios begin January 1927 and have only 124
-sessions through May; June provides the first complete month-end forecast for
-July. A read-only WRDS query confirms no monthly stock observations before
-1925-12-31, so earlier full-rule holdings cannot be fabricated. The independent
-KF benchmark is restricted to identical July-start dates. The 1951–2010 paper
-turnover check and 2012–2025 extension are unchanged.
+The common historical comparison is now **1929-08–2011-12** for Unmanaged,
+Historical, EWMA, GARCH and KF. Reconstructed daily portfolios start January
+1927. GARCH requires 756 sessions, reached on July 16, 1929; its first month-end
+forecast is July and first holding month August. Historical/EWMA can start earlier,
+but are restricted to the same dates for comparison. The separate 1951-03–2010-12
+turnover test and 2012-01–2025-12 extension remain. Pre-2012 history initializes
+extension forecasts; models are not restarted at the extension boundary.
 
-At 10bp per dollar traded, the updated independently managed rebuilt strategy
-has historical annual mean **15.33%**, Sharpe **0.893**, and worst month **−29.09%**,
-versus unmanaged **12.98%**, **0.472**, **−78.26%**. In 2012–2025 the corresponding
-annual means are **3.27% vs 2.84%**, Sharpe **0.262 vs 0.105**, and worst month
-**−12.23% vs −29.66%**. Risk mitigation persists while extension profits remain weak.
-Old shared-KF-risk reports are preserved privately under
-`data/interim/shared_kf_before_own_risk_20261101` and are not current primary results.
+The pre-integration July-1927 baseline results/configuration are preserved locally
+under `data/interim/pre_model_integration_20261128`. Their longer-sample numbers
+must not be compared directly with the shorter common GARCH sample. Current model
+results come from the regenerated study and Notebook 06/07, using the same zero-gap
+valuation and stock account for all strategies. The earlier shared-KF-risk study
+remains historical audit evidence, not the current method.
+
+At 10bp one-way stock costs, aligned historical Sharpe ratios are **0.443
+Unmanaged, 0.869 Historical, 0.913 EWMA and 0.849 GARCH**. The 2012–2025
+figures are **0.105, 0.262, 0.262 and 0.241**. These are funded-account net results,
+not the gross research tables committed under `outputs/`. The integrated run
+passes **145 tests**, executes Notebook 01–07 and reconciles **135** saved frontend
+scenarios. A full rebuild from the old two-cache snapshot reproduces all seven
+construction objects exactly (holdings, breakpoints, strict/reference/primary
+monthly returns, strict/primary daily returns); **288** raw-file hashes are unchanged.
 
 ## Repository structure
 
@@ -166,9 +175,12 @@ $env:MOMENTUM_CRSP_CACHE = "C:\Columbia_Data\momentum-risk-project\crsp_cache"
 export MOMENTUM_CRSP_CACHE="$HOME/momentum-crsp-cache"
 ```
 
-The override applies to both `raw_cache` and `daily_cache`, which share
-the same CRSP extraction. All other paths remain relative to the
-repository.
+The override applies to both `raw_cache` and `daily_cache` for a newly acquired
+combined extraction. The frozen local research snapshot uses the original
+`03_stock_full_20261031` monthly/event cache plus the separately attested
+`03_quality_daily_20261031` daily cache; those default paths are retained for
+compatibility. Do not point the daily path at an older base cache without its
+current membership attestation. All other paths remain relative to the repository.
 
 The environment variable must be set in each new terminal session.
 Do not commit downloaded CRSP data or WRDS credentials to Git.
@@ -193,7 +205,7 @@ The output tree can be removed and regenerated with `python run_all.py`. Only fi
 - `results/{replication,extension}/figures/`: gross strategy wealth/drawdown and KF/rebuilt stock-study wealth, drawdown and cost sensitivity.
 - `data/processed/stock_study/`: final continuous study returns/metrics, strict account/own-risk coverage and fingerprints. Licensed PERMNO-level transitions/trades are under its `stock_trades/` subdirectory. These are private final analysis-ready data, not publication assets.
 
-The accepted windows are **1927-07–2011-12**, **1951-03–2010-12** (separate paper turnover check), and **2012-01–2025-12**. March–June 1927 lack complete reconstructed daily warm-up. The extension is post-sample, not wholly post-publication. No removed auxiliary windows are restored.
+The accepted windows are **1929-08–2011-12**, **1951-03–2010-12** (separate paper turnover check), and **2012-01–2025-12**. The common start reflects GARCH's 756-session warm-up rather than the shorter Historical/EWMA warm-up. The extension is post-sample, not wholly post-publication. No removed auxiliary windows are restored.
 
 ## Research frontend MVP
 
@@ -225,14 +237,17 @@ stock-account history are preserved.
 KF is explicitly gross-only because it has no constituent stock-cost ledger.
 Rebuilt results now use their own daily risk and the explicit stock-component-zero scenario; the coverage tab shows the separate strict diagnostics.
 No interpolated fees, invented returns or automatic cash substitution are used.
-The app exposes the current realized-volatility baseline; EWMA/GARCH selectors
-will be added after those research modules are integrated.
+The Risk estimator selector supports Historical, EWMA and GARCH for rebuilt WML.
+The Model comparison tab displays all four strategies on identical dates with
+gross/net wealth, drawdown, metrics, forecast risk and downloadable monthly
+returns. Each selected model also has stock turnover, costs and fee sensitivity.
+KF remains a separate gross Historical-risk benchmark, with the same dates.
 
 The frontend and risk-source tests verify independent risk, no KF fallback, component-zero handling, point-in-time weights and scenario consistency.
 
 Presentation lives in `app/streamlit_app.py`; read-only scenario selection,
 provenance checks and metrics delegation are in `dashboard.py`, with interactive
-charts in `dashboard_charts.py`. No existing research engine is modified.
+charts in `dashboard_charts.py`. All three models reuse the same stock-account engine and explicit valuation policy.
 
 ```bash
 python -m pytest tests/test_dashboard.py -q
@@ -280,18 +295,56 @@ The tests use synthetic/local fixtures, not live WRDS queries. Notebook checks a
 
 The refactor is checked against original numerical baselines for monthly/daily WML, risk weights, gross strategies, stock fees/ledgers, cutoff/turnover metrics and independently calculated regressions. Raw-byte fingerprints and original manifests are preserved. See [report/reproducibility.md](report/reproducibility.md) for the final validation evidence and how to repeat it. Missing economic values remain unresolved even when software tests pass.
 
-## Team plan: frontend MVP, EWMA and GARCH
+## Integrated risk models and new notebooks
 
-The current maintainer has implemented the first Streamlit research frontend MVP in `app/streamlit_app.py`, calling package presentation services rather than executing notebooks. It exposes verified saved scenarios and interactive results with explicit valuation/risk coverage. Live model recomputation, broker connections and order execution are outside this MVP.
+The remote EWMA/GARCH research implementations are now integrated into the
+production stock study, front end and two English presentation notebooks:
 
-The two collaborators can choose one extension each, working on their own named branches:
+- **06_ewma_aligned_backtest.ipynb:** EWMA recursion, 126-session initialization,
+  decay 0.94, prior-month forecasts, aligned gross/net comparison against
+  Unmanaged/Historical, forecast errors/HAC tests, stock fee sensitivity and a
+  separate gross KF comparison.
+- **07_garch_aligned_backtest.ipynb:** rolling zero-mean normal GARCH(1,1),
+  756-session estimation and a 21-session variance-sum forecast. The same dates,
+  costs, baseline tables, timing checks and KF comparison apply. Convergence
+  failures remain missing; the complete study raises instead of substituting
+  Historical/KF weights or cash.
+- **model_risk.py:** common origin-month forecast adapter, source/parameter/code/
+  package-version fingerprints and persistent forecast reuse. `holding_risk`
+  maps each origin to its next holding month once and rejects interior gaps.
+- **study.py:** computes Historical/EWMA/GARCH own-stock weights and runs every
+  strategy through the same continuous funded account and Appendix B diagnostics.
+  No fees are inferred for KF. `model_forecasts.csv/json` and per-model risk weights
+  live in `data/processed/stock_study`; source data stay private.
 
-- **EWMA:** proposed `src/momentum_risk_project/ewma.py`, `tests/test_ewma.py`, and Notebook 06. Use a zero-mean squared-return recursion, configurable decay (initial research setting 0.94), documented seed and warm-up. Return a forecast-origin-month schema with monthly sigma, availability and reason. A proposed 126-session warm-up is an experiment setting, not a paper rule. [Pandas EWM reference](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.ewm.html).
-- **GARCH:** proposed `garch.py`, `tests/test_garch.py`, and Notebook 07. Start with zero-mean Gaussian GARCH(1,1), rolling monthly refits using only available history; proposed 252–1,260-session training bounds. Fit percent returns, sum 21 daily forecast residual variances, convert back by 100², then take the square root. Record convergence/coverage failures, rather than substituting cash. [arch forecasting reference](https://arch.readthedocs.io/en/latest/univariate/forecasting.html).
+From the repository root:
 
-Both proposed modules should expose `forecast_month_end(daily_returns, origin_months, **parameters)` returning `monthly_sigma`, `forecast_available`, `reason`, indexed by the **forecast-origin month**. Convert to following holding-month weights once. For the rebuilt strategy, every model must consume reconstructed daily WML and apply its own weights to reconstructed holdings. KF may be a separate benchmark using KF daily inputs; do not inject KF risk into a rebuilt strategy. A KF-only preliminary model comparison must remain separately labelled. Keep valuation, costs, dates and target fixed; do not tune on 2012–2025 performance. Use exact common contiguous months, state any shorter GARCH warm-up sample, and do not drop internal gaps to stitch wealth.
+```bash
+python run_all.py
+python -m pytest -q
+python -m momentum_risk_project.own_risk_validation
+python scripts/validate_notebooks.py
+python -m streamlit run app/streamlit_app.py
+```
 
-The maintainer will integrate the shared interface into a future `risk_models.py` adapter/extension runner. These proposed modules/options do not exist yet; current production configuration supports only the validated baseline. New model logic must live in `src`, experiments in notebooks, and official extension results be regenerated through scripts. Keep model results in separate configured locations and review changes before merging.
+The first pipeline run fits monthly GARCH models from the verified own-stock
+series. Later unchanged runs reuse fingerprinted forecasts. Notebook/front-end
+reads do not fit models. To reuse holding-month weights in another notebook:
+
+```python
+from momentum_risk_project.model_risk import model_risk
+risks, forecasts = model_risk(build, months, config["risk"], study_folder, allow_fit=False)
+weights = risks["ewma"].weight  # or "garch" / "historical"; already lagged
+view = snapshot.select("extension_disjoint", model="garch", cost=10)
+aligned = snapshot.model_comparison("paper_available_common", basis="net", cost=10)
+```
+
+Changing scientific parameters invalidates forecasts/results and requires
+regeneration. Do not select decay, training windows or costs based on extension
+performance. Remote scripts 05–19 and their committed `outputs/` are preserved
+research snapshots; current integrated results are generated under the course
+`results/{replication,extension}` layout. Existing alternative GARCH distributions,
+EWMA decays, leverage and bootstrap scripts remain separate robustness analyses.
 
 ## Collaboration
 

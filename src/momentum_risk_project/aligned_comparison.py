@@ -9,7 +9,7 @@ import pandas as pd
 from .metrics import performance_metrics
 
 WINDOWS = {
-    "paper_available_common": ("1927-07", "2011-12"),
+    "paper_available_common": ("1929-08", "2011-12"),
     "extension_disjoint": ("2012-01", "2025-12"),
 }
 

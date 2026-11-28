@@ -15,6 +15,7 @@ from .paper_turnover import appendix_b_turnover,cutoff_roundtrip_bps
 from .data import clean_momentum
 from .metrics import performance_metrics
 from .risk_inputs import independent_risk
+from .model_risk import model_risk, MODEL_STRATEGIES
 ROOT=project_root()
 
 
@@ -39,11 +40,15 @@ def run_study(root=None, costs=None, progress=print, *, config=None, scopes=("re
     own,kf_risk=independent_risk(b,kf_d,months,risk)
     kf_w=kf_risk.weight
     own_w=own.weight
+    model_risks, forecasts = model_risk(b, months, risk, output)
+    np.testing.assert_allclose(model_risks["historical"].weight, own_w, atol=1e-12)
     strict_risk=estimate_risk(b.daily.WML,months,annual_target=risk["annual_target"],window=risk["window"],trading_days_per_month=risk["trading_days_per_month"])
     primary_monthly=b.monthly_reconstructed.WML.reindex(months)
-    weights={"unmanaged":pd.Series(1.,index=months),"managed_own_risk":own_w}
+    weights={"unmanaged":pd.Series(1.,index=months), **{MODEL_STRATEGIES[k]: v.weight for k,v in model_risks.items()}}
     gross=pd.DataFrame({"KF unmanaged":kf_m,"Rebuilt unmanaged":primary_monthly,
         "KF managed":kf_m*kf_w,"Rebuilt managed":primary_monthly*own_w})
+    for model in ["ewma", "garch"]:
+        gross["Rebuilt " + model.upper()] = primary_monthly * model_risks[model].weight
     assert gross.notna().all().all()
     coverage=[]; metrics=[];turnrows=[];cutoffs=[];ledger_frames=[];net_frames=[]
     strict,_=b.backtest(weights["unmanaged"],return_policy="dm")
@@ -51,6 +56,8 @@ def run_study(root=None, costs=None, progress=print, *, config=None, scopes=("re
         idx=pd.period_range(a,z,freq="M")
         coverage.append({"window":window,"start":a,"end":z,"months":len(idx),
           "own_stock_risk_forecasts":int(own.loc[idx,"forecast_available"].sum()),
+          "ewma_risk_forecasts": int(model_risks["ewma"].loc[idx,"forecast_available"].sum()),
+          "garch_risk_forecasts": int(model_risks["garch"].loc[idx,"forecast_available"].sum()),
           "strict_stock_risk_forecasts":int(strict_risk.loc[idx,"forecast_available"].sum()),
           "strict_DM_monthly_returns":int(b.monthly_dm.WML.reindex(idx).notna().sum()),
           "strict_continuous_account_known_months":int(strict.reindex(idx).net_return.notna().sum()),
@@ -102,6 +109,8 @@ def run_study(root=None, costs=None, progress=print, *, config=None, scopes=("re
         "appendix_monthly":pd.concat(net_frames,ignore_index=True)}
     gross.to_csv(output/"gross_reference_returns.csv")
     own.to_csv(output/"own_risk_coverage.csv");strict_risk.to_csv(output/"strict_risk_coverage.csv");kf_risk.to_csv(output/"KF_risk_weights.csv");strict.to_csv(output/"strict_DM_account.csv")
+    for model, frame in model_risks.items():
+        frame.to_csv(output / (model + "_risk_weights.csv"))
     for name,frame in frames.items():frame.to_csv(output/(name+".csv"),index=False)
     comparison=[]
     for window in WINDOWS:
@@ -114,9 +123,10 @@ def run_study(root=None, costs=None, progress=print, *, config=None, scopes=("re
          "managed_skewness_higher":bool(m.Skewness>u.Skewness),
          "managed_kurtosis_lower":bool(m['Excess kurtosis']<u['Excess kurtosis'])})
     frames['observations']=pd.DataFrame(comparison);frames['observations'].to_csv(output/"observations.csv",index=False)
-    files=[artifact/"manifest.json",configured_path(config,"kf_daily",root),configured_path(config,"kf_monthly",root)]
+    files=[output/"model_forecasts.json",artifact/"manifest.json",configured_path(config,"kf_daily",root),configured_path(config,"kf_monthly",root)]
     manifest={"config_digest":config_digest(config),"windows":WINDOWS,"cost_bps_per_dollar":costs,"financing_cost_bps":0,
         "risk":{"window":risk["window"],"trading_days_per_month":risk["trading_days_per_month"],"annual_target":risk["annual_target"],"timing":"previous month-end"},
+        "models": list(MODEL_STRATEGIES),
         "risk_inputs":{"rebuilt":"reconstructed daily WML only","KF":"KF daily WML only","fallback":False},
         "complete_scope":"independently estimated own-stock risk; component-zero scenario with known terminal returns once and unknown terminal increments assumed zero",
         "valuation_policy":"reconstructed_zero_missing",
@@ -126,7 +136,7 @@ def run_study(root=None, costs=None, progress=print, *, config=None, scopes=("re
         "establishment":f"charged once at {months[0]}; excluded only from steady-state turnover mean; no terminal liquidation",
         "continuity":f"one account {months[0]} through {months[-1]}, sliced for metrics; wealth charts rebased per window",
         "input_sha256":{str(p.relative_to(root)):file_sha256(p) for p in files},
-        "code_sha256":{str(p.relative_to(root)):file_sha256(p) for p in [Path(__file__),root/"src/momentum_risk_project/plotting.py",root/"src/momentum_risk_project/evaluation.py",root/"src/momentum_risk_project/paper_turnover.py",root/"src/momentum_risk_project/stock_backtest.py",root/"src/momentum_risk_project/wml_pipeline.py",root/"src/momentum_risk_project/daily_portfolio.py",root/"src/momentum_risk_project/risk_inputs.py"]},
+        "code_sha256":{str(p.relative_to(root)):file_sha256(p) for p in [Path(__file__),root/"src/momentum_risk_project/plotting.py",root/"src/momentum_risk_project/evaluation.py",root/"src/momentum_risk_project/paper_turnover.py",root/"src/momentum_risk_project/stock_backtest.py",root/"src/momentum_risk_project/wml_pipeline.py",root/"src/momentum_risk_project/daily_portfolio.py",root/"src/momentum_risk_project/risk_inputs.py",root/"src/momentum_risk_project/model_risk.py",root/"src/momentum_risk_project/garch.py",root/"src/momentum_risk_project/volatility.py"]},
         "checks":"artifact SHA; complete calendar; stock trades sum; fee identity; zero-cost gross reconciliation",
         "private_trade_files":[str(p.relative_to(root)) for p in private.glob("*.parquet")]}
     manifest["output_sha256"]={str(p.relative_to(root)):file_sha256(p) for p in output.glob("*.csv")}

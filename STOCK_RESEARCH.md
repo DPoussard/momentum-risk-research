@@ -79,7 +79,7 @@ financing is zero; the factor-level Notebook 04 lab's illustrative financing
 spread is a separate scenario. Borrow/rebates, capacity and actual delayed cash
 availability are not identified.
 
-Historical common evaluation is 1927-07–2011-12; the paper's distinct turnover
+Historical common evaluation is 1929-08–2011-12; the paper's distinct turnover
 check is 1951-03–2010-12; extension is 2012-01–2025-12. Extension risk mitigation
 persists, but profitability is weak. Unknown payoffs, early warm-up and source
 vintage limitations survive a successful software refactor.
@@ -101,3 +101,12 @@ unknown final values observed. Known terminal components are included once.
 Multi-session numeric components are booked once on their observed endpoint.
 Both KF and rebuilt strategies now use separate own-source risk estimates. The
 old shared-risk study is archived privately and is no longer the primary result.
+
+## Aligned multi-model study (2026-11-28)
+
+Historical risk alone first applies in July 1927; the current common comparison
+starts August 1929 after the GARCH 756-session warm-up. Historical, EWMA and GARCH
+all consume reconstructed daily WML, forecast 21-session risk and target 12% annual
+volatility. KF remains a separately managed gross Historical-risk benchmark.
+Notebook 06/07 and `model_risk.py` document exact timing, cache validation, stock
+costs and reusable calls. No missing-risk fallback is permitted.

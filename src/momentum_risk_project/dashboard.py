@@ -11,6 +11,7 @@ from .config import load_config, configured_path, config_digest
 from .paths import project_root, project_path
 from .wml_pipeline import file_sha256
 from .evaluation import describe
+from .model_risk import MODEL_STRATEGIES, MODEL_LABELS
 
 STRATEGIES={"unmanaged":"Unmanaged", "managed_own_risk":"Risk managed"}
 WINDOW_LABELS={"paper_available_common":"Historical sample", "paper_turnover_test":"Paper turnover test", "extension_disjoint":"Post-sample extension"}
@@ -40,7 +41,9 @@ class DashboardSnapshot:
     def costs(self):
         return tuple(float(x) for x in self.manifest["cost_bps_per_dollar"])
 
-    def select(self,window,*,source="rebuilt",basis="net",cost=10.,method="funded_account"):
+    def select(self,window,*,source="rebuilt",basis="net",cost=10.,method="funded_account",model="historical"):
+        if model not in MODEL_STRATEGIES: raise DashboardDataError("Unknown risk model")
+        if source=="KF" and model!="historical": raise DashboardDataError("KF benchmark exposes historical risk only; extensions use rebuilt WML")
         if window not in self.config["windows"]:raise DashboardDataError("Unknown study window")
         if source not in {"rebuilt","KF"} or basis not in {"gross","net"}:raise DashboardDataError("Unknown return selection")
         if method not in METHOD_LABELS:raise DashboardDataError("Unknown accounting method")
@@ -49,12 +52,13 @@ class DashboardSnapshot:
         a,z=self.config["windows"][window];idx=pd.period_range(a,z,freq="M",name="month")
         gross=self.frames["gross_reference_returns"].reindex(idx)
         prefix="KF" if source=="KF" else "Rebuilt"
-        returns=pd.DataFrame({"Unmanaged":gross[prefix+" unmanaged"],"Risk managed":gross[prefix+" managed"]},index=idx)
+        managed_column = prefix+" managed" if model=="historical" else "Rebuilt "+model.upper()
+        returns=pd.DataFrame({"Unmanaged":gross[prefix+" unmanaged"],"Risk managed":gross[managed_column]},index=idx)
         selected=[]
         account_cost=cost if basis=="net" else 0.
         if source=="rebuilt":
             data=self.frames["funded_monthly"] if method=="funded_account" else self.frames["appendix_monthly"]
-            for name,label in STRATEGIES.items():
+            for name,label in {"unmanaged":"Unmanaged",MODEL_STRATEGIES[model]:"Risk managed"}.items():
                 mask=data.strategy.eq(name)&data.cost_bps_per_dollar.eq(account_cost)
                 if "method" in data:mask &= data.method.eq(method)
                 f=data.loc[mask].set_index("month").reindex(idx)
@@ -68,7 +72,16 @@ class DashboardSnapshot:
         if len(coverage)!=1:raise DashboardDataError("Missing coverage record")
         return DashboardView(window,source,basis,float(account_cost),method,returns,metrics,
                              pd.concat(selected,ignore_index=True) if selected else pd.DataFrame(),coverage,
-                             self.frames["gross_reference_returns"].reindex(idx)[["KF unmanaged","KF managed"]])
+                             self.frames["gross_reference_returns"].reindex(idx)[["KF unmanaged","KF managed"]],model)
+
+
+    def model_comparison(self, window, *, basis="net", cost=10., method="funded_account"):
+        result = {}
+        for model, label in MODEL_LABELS.items():
+            view = self.select(window, basis=basis, cost=cost, method=method, model=model)
+            result["Unmanaged"] = view.returns["Unmanaged"]
+            result[label] = view.returns["Risk managed"]
+        return pd.DataFrame(result)
 
 
 def load_snapshot(root=None):
@@ -89,6 +102,8 @@ def load_snapshot(root=None):
                 if not p.is_file() or file_sha256(p)!=digest:raise DashboardDataError("Saved inputs or results have changed. Rebuild with python run_all.py.")
         if m.get("risk_inputs",{}).get("fallback") is not False or m.get("risk_inputs",{}).get("rebuilt")!="reconstructed daily WML only":
             raise DashboardDataError("Old shared-KF-risk results are not valid for this app. Rebuild with python run_all.py.")
+        if set(m.get("models", [])) != set(MODEL_STRATEGIES):
+            raise DashboardDataError("EWMA/GARCH scenarios are absent. Rebuild with python run_all.py.")
         frames={name:pd.read_csv(folder/(name+".csv")) for name in ["metrics","funded_monthly","appendix_monthly","coverage","turnover","cutoffs"]}
         for name in ["funded_monthly","appendix_monthly"]:
             frames[name]["month"]=pd.PeriodIndex(frames[name].month,freq="M")
@@ -98,6 +113,9 @@ def load_snapshot(root=None):
         gross.index=pd.PeriodIndex(gross.index,freq="M",name="month")
         months=pd.period_range(c["periods"]["study_start"],c["periods"]["end"],freq="M",name="month")
         _complete(gross,months,"Gross reference")
+        forecasts=pd.read_csv(folder/"model_forecasts.csv",index_col=0)
+        forecasts.index=pd.PeriodIndex(forecasts.index,freq="M",name="origin_month")
+        frames["model_forecasts"]=forecasts
         frames["gross_reference_returns"]=gross
         return DashboardSnapshot(root,c,m,frames,file_sha256(path))
     except DashboardDataError:raise
@@ -117,6 +135,7 @@ class DashboardView:
     account:pd.DataFrame
     coverage:pd.DataFrame
     kf_gross:pd.DataFrame
+    model:str="historical"
 
     def curves(self,capital=10000.):
         if not np.isfinite(capital) or capital<=0:raise ValueError("Starting capital must be positive and finite")
@@ -141,6 +160,8 @@ class DashboardView:
         return {"window":self.window,"start":str(self.returns.index[0]),"end":str(self.returns.index[-1]),
             "months":len(self.returns),"source":self.source,"basis":self.basis,"one_way_cost_bps":self.cost,
             "accounting":self.method if self.source=="rebuilt" else "gross benchmark only",
+            "risk_model":self.model,
+            "model_parameters":{k:snapshot.config["risk"].get(k) for k in ["ewma_decay","garch_estimation_window","garch_distribution"]},
             "starting_capital":capital,"risk":snapshot.manifest["risk"],"financing_cost_bps":0,
             "risk_source":"reconstructed daily WML" if self.source=="rebuilt" else "KF daily WML",
             "valuation":"known delisting once; missing stock components and unknown terminal increments zero scenario" if self.source=="rebuilt" else "published KF deciles",
