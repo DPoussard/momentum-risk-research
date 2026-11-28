@@ -1,4 +1,3 @@
-# Aligned historical, EWMA and GARCH study; frozen licensed inputs.
 seed: 4576
 paths:
   raw_cache: data/raw/03_stock_full_20261031
@@ -12,17 +11,28 @@ paths:
   ff3: data/raw/02_ff3_monthly_decimal_20261031.parquet
 periods:
   raw_start: '1925-12-01'
-  build_start: '1927-01'
-  end: '2025-12'
-  study_start: '1929-08'
+  build_start: 1927-01
+  end: 2025-12
+  study_start: 1929-08
 windows:
-  paper_available_common: ['1929-08', '2011-12']
-  paper_turnover_test: ['1951-03', '2010-12']
-  extension_disjoint: ['2012-01', '2025-12']
+  paper_available_common:
+  - 1929-08
+  - 2011-12
+  paper_turnover_test:
+  - 1951-03
+  - 2010-12
+  extension_disjoint:
+  - 2012-01
+  - 2025-12
 universe:
-  share_codes: [10, 11]
-  exchange_codes: [1, 2, 3]
-  ranking: '12-2'
+  share_codes:
+  - 10
+  - 11
+  exchange_codes:
+  - 1
+  - 2
+  - 3
+  ranking: 12-2
   weighting: value
   formation_price_policy: period_end_TR_BA
 risk:
@@ -36,7 +46,12 @@ risk:
   garch_estimation_window: 756
   garch_distribution: normal
 costs:
-  transaction_cost_bps: [0, 5, 10, 25, 50]
+  transaction_cost_bps:
+  - 0
+  - 5
+  - 10
+  - 25
+  - 50
   baseline_bps: 10
   financing_cost_bps: 0
   lab_financing_cost_bps: 100
@@ -46,3 +61,234 @@ valuation:
   complete_reference: reconstructed_zero_missing
   primary_unknown_terminal_increment: zero
   daily_multisession: book_on_observed_endpoint
+team:
+- name: David Poussard
+  uni: dp3372
+- name: Yihang Guo
+  uni: yg3083
+- name: Rong Ji
+  uni: rj2754
+paper:
+  title: Momentum Has Its Moments
+  authors: Barroso and Santa-Clara
+  year: 2015
+  doi: 10.1016/j.jfineco.2014.11.010
+  table3:
+    period:
+    - 1927-03
+    - 2011-12
+    unmanaged:
+      annual_mean: 0.1446
+      annual_volatility: 0.2753
+      sharpe: 0.53
+      worst_month: -0.7896
+    managed:
+      annual_mean: 0.165
+      annual_volatility: 0.1695
+      sharpe: 0.97
+      worst_month: -0.284
+  source: Table 3 of the supplied author manuscript, p.29; reference values are not
+    regenerated estimates.
+research:
+  enabled: false
+  modules:
+    garch_extension: {}
+    generate_garch_forecasts: {}
+    garch_historical: {}
+    garch_latex:
+      PERIODS:
+      - 1929-2011
+      - 2012-2025
+      PERIOD_LABELS:
+        1929-2011: August 1929--December 2011
+        2012-2025: January 2012--December 2025
+      STRATEGIES:
+        unmanaged: Unmanaged momentum
+        historical: Historical volatility (126-day)
+        garch: GARCH(1,1)
+    garch_robustness:
+      WINDOWS:
+      - 252
+      - 504
+      - 756
+      - 1260
+      DISTRIBUTIONS:
+      - normal
+      - t
+      FORECAST_HORIZON: 21
+      TARGET_VOLATILITY: 0.12
+      HAC_LAGS: 3
+      SAMPLES:
+        historical:
+        - 1931-05
+        - 2011-12
+        extension:
+        - 2012-01
+        - 2025-12
+    ewma_comparison:
+      PERIODS:
+        historical:
+        - 1929-08
+        - 2011-12
+        extension:
+        - 2012-01
+        - 2025-12
+    ewma_robustness:
+      DECAYS:
+      - 0.9
+      - 0.94
+      - 0.97
+      - 0.99
+      PERIODS:
+        historical:
+        - 1929-08
+        - 2011-12
+        extension:
+        - 2012-01
+        - 2025-12
+    transaction_cost_comparison:
+      PERIODS:
+        historical:
+        - 1929-08
+        - 2011-12
+        extension:
+        - 2012-01
+        - 2025-12
+      STRATEGIES:
+      - unmanaged
+      - historical
+      - ewma
+      - garch
+      COST_SCENARIOS_BPS:
+      - 0
+      - 5
+      - 10
+      - 20
+      - 50
+      TARGET_VOLATILITY: 0.12
+      FINANCING_COST_BPS: 0.0
+      RECONCILIATION_TOLERANCE: 1.0e-08
+    reconciliation_diagnostic: {}
+    reconstructed_account_check:
+      PERIODS:
+        historical:
+        - 1929-08
+        - 2011-12
+        extension:
+        - 2012-01
+        - 2025-12
+    transaction_cost_validation:
+      PERIODS:
+      - historical
+      - extension
+      STRATEGIES:
+      - unmanaged
+      - historical
+      - ewma
+      - garch
+      COST_SCENARIOS_BPS:
+      - 0
+      - 5
+      - 10
+      - 20
+      - 50
+      EXPECTED_MONTHS:
+        historical: 989
+        extension: 168
+      TOLERANCE: 1.0e-08
+    leverage_financing_comparison:
+      PERIODS:
+        historical:
+        - 1929-08
+        - 2011-12
+        extension:
+        - 2012-01
+        - 2025-12
+      MANAGED_STRATEGIES:
+      - historical
+      - ewma
+      - garch
+      LEVERAGE_CAPS:
+        uncapped: null
+        1.0x: 1.0
+        1.5x: 1.5
+        2.0x: 2.0
+      FINANCING_SPREADS_BPS:
+      - 0
+      - 100
+      - 300
+      TRANSACTION_COST_BPS: 10.0
+      TARGET_VOLATILITY: 0.12
+      BASELINE_TOLERANCE: 1.0e-07
+      RECONCILIATION_TOLERANCE: 1.0e-08
+    statistical_robustness:
+      PERIODS:
+        historical: 989
+        extension: 168
+      STRATEGIES:
+      - unmanaged
+      - historical
+      - ewma
+      - garch
+      PAIRS:
+      - - historical
+        - unmanaged
+      - - ewma
+        - unmanaged
+      - - garch
+        - unmanaged
+      - - ewma
+        - historical
+      - - garch
+        - historical
+      - - ewma
+        - garch
+      LEVERAGE_CAPS:
+      - uncapped
+      - 1.0x
+      BLOCK_LENGTHS:
+      - 3
+      - 6
+      - 12
+      PRIMARY_BLOCK_LENGTH: 6
+      BOOTSTRAP_REPLICATIONS: 5000
+      CONFIDENCE_LEVEL: 0.95
+      RANDOM_SEED: 20261113
+      TRANSACTION_COST_BPS: 10
+      FINANCING_SPREAD_BPS: 0
+      RECONCILIATION_TOLERANCE: 1.0e-08
+      CHUNK_SIZE: 250
+    robustness_summary:
+      PAIRS:
+      - - historical
+        - unmanaged
+      - - ewma
+        - unmanaged
+      - - garch
+        - unmanaged
+      - - ewma
+        - historical
+      - - garch
+        - historical
+      - - ewma
+        - garch
+    paper_figures:
+      PERIODS:
+        historical:
+        - 1929-08
+        - 2011-12
+        extension:
+        - 2012-01
+        - 2025-12
+      COLORS:
+        Unmanaged: '#404040'
+        Historical: '#0072B2'
+        EWMA: '#009E73'
+        GARCH: '#D55E00'
+presentation:
+  main_slides: 10
+  target_seconds: 450
+  hard_limit_seconds: 480
+  speech_words_per_minute: 120
+  checkpoint_assessment_status: 'User confirmed Checkpoint 1 assessment: 100; no separate
+    corrective items supplied.'

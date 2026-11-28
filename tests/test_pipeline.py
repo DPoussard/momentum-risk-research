@@ -123,6 +123,7 @@ def test_one_command_order_is_independent_of_notebooks(tmp_path,monkeypatch):
     monkeypatch.setattr(pipeline,'build_dataset',lambda *a,**k:calls.append('build'))
     monkeypatch.setattr(pipeline,'baseline_reports',lambda c,r,s:calls.append('baseline/'+s))
     monkeypatch.setattr(pipeline,'stock_reports',lambda c,r,s:calls.append('stock/'+s))
+    monkeypatch.setattr('momentum_risk_project.presentation_report.build_presentation', lambda *a, **k: None)
     pipeline.run_all(c,root=tmp_path)
     assert calls==['get','build','baseline/replication','stock/replication','baseline/extension','stock/extension']
     assert not (tmp_path/'notebooks').exists()

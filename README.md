@@ -2,9 +2,20 @@
 
 Replication and extension of Barroso and Santa-Clara (2015), *Momentum Has Its Moments*, Journal of Financial Economics. [Paper](https://doi.org/10.1016/j.jfineco.2014.11.010) · [Repository and team](https://github.com/yihang-hannah/momentum-risk-project) · [Contributors](https://github.com/yihang-hannah/momentum-risk-project/graphs/contributors).
 
+## Team
+
+- David Poussard — dp3372
+- Yihang Guo — yg3083
+- Rong Ji — rj2754
+
+Replication checks the original lagged historical-volatility method against KF
+and rebuilt CRSP WML. The approved extension compares EWMA and GARCH on identical
+historical/post-sample dates, including actual stock-account costs. A negative
+later-sample model comparison is retained rather than retuned away.
+
 ## Current status and scientific scope
 
-The repository now follows the course hierarchy: reusable logic in `src`, four thin ordered scripts, centralized configuration, separate intermediate/final data, rebuildable results and exploratory notebooks. See Git history for the published revision of this course-aligned layout. Historical notebooks and audits are preserved privately; no licensed observations are committed.
+The repository now follows the course hierarchy: reusable logic in `src`, thin ordered entrypoints, centralized configuration, separate intermediate/final data, rebuildable results and exploratory notebooks. See Git history for the published revision of this course-aligned layout. Historical notebooks and audits are preserved privately; no licensed observations are committed.
 
 - **01:** explore the canonical KF daily/monthly decile-return inputs and validate their packaged loader.
 - **02:** independently derive/check the paper equations and regressions against script-generated results; it is no longer the only source of reported FF3/FF4/timing results.
@@ -341,9 +352,7 @@ aligned = snapshot.model_comparison("paper_available_common", basis="net", cost=
 
 Changing scientific parameters invalidates forecasts/results and requires
 regeneration. Do not select decay, training windows or costs based on extension
-performance. Remote scripts 05–19 and their committed `outputs/` are preserved
-research snapshots; current integrated results are generated under the course
-`results/{replication,extension}` layout. Existing alternative GARCH distributions,
+performance. Research logic formerly in scripts 05–19 now lives in `src/momentum_risk_project/research`; those scripts are thin compatibility wrappers. Parameters are centralized under `research.modules` in the config. Their generated files belong under `results/extension/research`. Old `outputs/` snapshots are privately archived under `data/interim/pre_professor_guidelines_20261128/legacy_outputs`, not inputs to the deck. Existing alternative GARCH distributions,
 EWMA decays, leverage and bootstrap scripts remain separate robustness analyses.
 
 ## Collaboration
@@ -358,3 +367,56 @@ all saved frontend scenarios. `pytest -q` covers component-zero handling, known
 delisting exactly once, lagged risk, independent inputs and rejection of old
 shared-KF-risk manifests. `validation.py` is only the historical layout-migration
 audit; its old numerical-equality baseline is not the current scientific policy.
+
+## Presentation and final-submission reproduction
+
+Open [report/presentation.html](report/presentation.html) offline. Use arrow keys
+for the 10 main slides, N for the English script, and A for the unpresented Q&A
+appendix. Start rehearsal explicitly; the clock warns at 7:30 and stops at 8:00.
+Suggested speaker allocation and cumulative handoff times are in
+[report/speaker_notes.md](report/speaker_notes.md). Actual delivery must be rehearsed;
+a word-count estimate cannot guarantee an individual speaker's pace.
+
+`python run_all.py` rebuilds every numerical input and regenerates the HTML deck,
+its JSON evidence and the script. No notebook, committed old result or external
+web service is required once licensed caches are available. A grader can trace
+slide values through `report/deck_data.json` to fingerprinted CSV inputs. Published
+paper Table 3 values are explicit labelled references in `configs/config.yaml`,
+not estimates produced by our code. Original and current dates are disclosed.
+
+Approximate local runtimes (hardware/cache dependent):
+
+- 01 verification: 5–30 seconds; initial licensed WRDS acquisition can take hours.
+- 02 unchanged build: seconds; forced century-scale reconstruction: roughly 2–5 minutes.
+- 03/04 reports and all stock-account fee scenarios: roughly 2–5 minutes cold;
+  cached exports are substantially faster. First GARCH forecasts add roughly 20–60 seconds.
+- 20 HTML/evidence/script generation: roughly 1–5 seconds.
+- Full unit tests: roughly 5–15 seconds; optional Notebook 01–07 validation: 1–3 minutes.
+
+The PowerPoint companion is `report/presentation.pptx`. It has editable tables,
+charts and speaker notes derived from the same `deck_data.json`. Re-export with
+`node scripts/21_export_pptx.mjs .` in a Node environment providing
+`@oai/artifact-tool`; `ARTIFACT_TOOL_ENTRY` can point at its installed entry module.
+That optional export dependency is separate from reproducing all slide numbers
+and the complete HTML version with Python. No Node dependency is needed to view
+or present the HTML offline.
+
+Numerical/figure map:
+
+- Slides 2–3 paper references: config `paper.table3`, supplied author manuscript Table 3.
+- Slide 3 regenerated gross replication: `data/processed/stock_study/metrics.csv`,
+  `method=gross`, common historical window; produced by stages 03/04 and `study.py`.
+- Slides 6–7: the same metrics, `method=funded_account`, one-way 10bp, identical dates.
+- Slide 8: `results/extension/tables/presentation/extension_forecast_accuracy.csv`
+  and `extension_forecast_loss_HAC.csv`; generated by script 20 from own daily WML.
+- Slide 9: funded metrics at 0/10/50bp in the same study CSV.
+- HTML bar figures and native PowerPoint charts use those exact table values;
+  the complete evidence payload is `results/extension/tables/presentation/evidence.json`.
+
+Optional distribution/window/decay, leverage and bootstrap robustness tools remain
+separate experiments. They are not needed to regenerate a number in the main deck.
+Use 06 before 05/07, then 10/11 and 19 for legacy forecast-comparison figures;
+12 precedes 15/16; 16 precedes 17/18. All calculations now live in `src`, with
+scientific experiment settings in the YAML and results under `results/extension`.
+Checkpoint 1 was reported by the team as 100; no additional corrective feedback
+was supplied. See [report/requirements_status.md](report/requirements_status.md).

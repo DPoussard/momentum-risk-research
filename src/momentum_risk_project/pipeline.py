@@ -272,7 +272,9 @@ def run_all(config=None, *, root=None, download=False, force_build=False):
     get_data(config,root,download=download);build_dataset(config,root,force=force_build)
     for scope in ["replication","extension"]:
         baseline_reports(config,root,scope);stock_reports(config,root,scope)
-    print("All generated results rebuilt without executing notebooks")
+    from .presentation_report import build_presentation
+    build_presentation(root, config=config)
+    print("All generated results and presentation rebuilt without executing notebooks")
 
 
 def main(argv=None, *, stage=None):
