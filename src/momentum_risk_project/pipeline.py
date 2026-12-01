@@ -270,8 +270,14 @@ def run_all(config=None, *, root=None, download=False, force_build=False):
     root=project_root(root);config=load_config(root=root) if config is None else config
     np.random.seed(config["seed"])
     get_data(config,root,download=download);build_dataset(config,root,force=force_build)
+    if download and "execution" in config:
+        from .execution_data import download_execution_exits
+        download_execution_exits(root)
     for scope in ["replication","extension"]:
         baseline_reports(config,root,scope);stock_reports(config,root,scope)
+    if "execution" in config:
+        from .execution_study import run_execution_study
+        run_execution_study(root,config=config)
     from .presentation_report import build_presentation
     build_presentation(root, config=config)
     print("All generated results and presentation rebuilt without executing notebooks")

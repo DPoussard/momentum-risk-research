@@ -171,3 +171,38 @@ def test_frontend_selects_ewma_garch_and_resets_kf(dashboard_root,monkeypatch):
     at.selectbox(key='source').select('KF WML · gross benchmark').run()
     assert not at.exception and at.selectbox(key='risk_model').disabled
     assert at.selectbox(key='risk_model').value=='historical'
+
+
+def test_frontend_execution_controls_use_saved_scenarios(dashboard_root,monkeypatch):
+    from streamlit.testing.v1 import AppTest
+    import momentum_risk_project.execution_dashboard as panel
+    root=dashboard_root;s=load_snapshot(root)
+    monthly=s.frames['funded_monthly'].copy().rename(columns={'cost_bps_per_dollar':'cost_bps'})
+    monthly=monthly.loc[monthly.cost_bps.isin([0,10])]
+    monthly['protocol']='next_close'
+    for col in ['halted_order_days','unknown_order_days','off_universe_active_returns']:
+        monthly[col]=0
+    closed=monthly.assign(protocol='next_close_liquidate',net_return=monthly.net_return-.0001)
+    monthly=pd.concat([monthly,closed],ignore_index=True)
+    rows=[]
+    for window,(a,z) in s.config['windows'].items():
+        for (name,cost,protocol),g in monthly.groupby(['strategy','cost_bps','protocol']):
+            r=g.set_index('month').net_return.loc[a:z]
+            rows.append({'window':window,'strategy':name,'cost_bps':cost,'protocol':protocol,**describe(r)})
+            if protocol=='next_close':
+                rows.append({'window':window,'strategy':name,'cost_bps':cost,'protocol':'paper_monthly',**describe(r)})
+    endpoints=monthly[['strategy','cost_bps','protocol']].drop_duplicates().assign(residual_positions=0,residual_gross_fraction=0.,terminal_receivable_fraction=0.)
+    notes={k:'Explicit test policy' for k in ['decision','execution','availability','risk','missing_returns','halt','orders','terminal_liquidation','coverage','cash']}
+    monkeypatch.setattr(panel,'load_execution_results',lambda *args:({'monthly':monthly,'metrics':pd.DataFrame(rows),'endpoints':endpoints},{'assumptions':notes}))
+    monkeypatch.setenv('MOMENTUM_PROJECT_ROOT',str(root))
+    app=Path(__file__).resolve().parents[1]/'app/streamlit_app.py'
+    at=AppTest.from_file(str(app)).run(timeout=25)
+    assert not at.exception
+    assert any(t.label=='Execution realism' for t in at.tabs)
+    at.checkbox(key='execution_liquidation').check().run()
+    assert not at.exception
+    at.selectbox(key='execution_fee').select(0).run()
+    assert not at.exception
+    assert any('not finalized tradable performance' in w.value for w in at.warning)
+    at.selectbox(key='risk_model').select('garch').run()
+    assert not at.exception

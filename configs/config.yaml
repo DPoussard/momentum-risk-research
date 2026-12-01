@@ -292,3 +292,14 @@ presentation:
   speech_words_per_minute: 120
   checkpoint_assessment_status: 'User confirmed Checkpoint 1 assessment: 100; no separate
     corrective items supplied.'
+
+execution:
+  results: results/extension/execution
+  cost_bps: [0, 10]
+  financing_cost_bps: 0
+  decision: preceding_month_end_after_close
+  fill: next_observed_active_TR_close
+  missing_return: zero_increment_not_fill_permission
+  order_lifetime: day_resubmit_frozen_target
+  terminal_availability: max_recorded_economic_source_dates
+  terminal_liquidation: optional_actual_endpoint_only

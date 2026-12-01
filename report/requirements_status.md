@@ -11,9 +11,19 @@
 ## Completed verification
 
 - Full source rebuild succeeded; cached one-command rebuild measured 7.43 seconds on this machine (not a hardware-independent guarantee).
-- 148 tests pass; Notebook 01–07 execute successfully.
+- Previous architecture checkpoint: 148 tests passed; Notebook 01–07 executed successfully. Current presentation/execution checks are recorded below.
 - Six core numerical study tables unchanged to 1e-12 after the architecture move.
 - All 135 frontend scenarios reconciled; 288 original raw-file fingerprints unchanged.
-- Main presentation: 10 slides, 759 conservatively tokenized spoken words, 450-second planned budget; 434-second estimate at 110 words/minute plus 20 seconds. Delivery still requires rehearsal.
+- Main presentation: 10 slides, 787 conservatively tokenized spoken words, 450-second planned budget; 449-second estimate at 110 words/minute plus 20 seconds. Delivery still requires rehearsal.
 - HTML: all 10 pages visually reviewed and content bounds checked; notes and timer controls tested.
-- PPTX: 10 slides, 10 speaker-note pages, two native editable charts and native tables. Package integrity, geometry and first-party re-import validation passed; no claim of having opened the file in Microsoft PowerPoint.
+- PPTX: 10 main slides plus 9 unpresented appendix slides, 19 speaker-note pages, two native editable charts and native tables. Package integrity, geometry and first-party re-import validation passed; no claim of having opened the file in Microsoft PowerPoint.
+
+## Execution-account presentation update — 2026-11-30
+
+- The unchanged monthly research account and the next-close sensitivity are labelled separately.
+- Formation-price eligibility, stale LA rejection, missing-return zero increments, CIZ terminal-component double-count protection and delayed event-owned payoff booking are disclosed.
+- Halt/suspension versus unknown execution conditions, independent own-risk forecasts, DAY resubmission and actual-endpoint liquidation are explicit.
+- Full four-strategy results on both aligned windows, fee sensitivity, unresolved endpoint values and source audit are in the Q&A appendix and aggregate CSVs.
+- The dated provider-check aggregate is frozen in report/references, so presentation regeneration needs no additional live query.
+- 184 tests passed, including displayed scenario/precision agreement with generated metrics and input fingerprint checks.
+- The 7:30 timing budget excludes the appendix; the conservative word-rate check does not replace rehearsal.

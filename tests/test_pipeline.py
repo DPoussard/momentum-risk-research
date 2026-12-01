@@ -123,9 +123,10 @@ def test_one_command_order_is_independent_of_notebooks(tmp_path,monkeypatch):
     monkeypatch.setattr(pipeline,'build_dataset',lambda *a,**k:calls.append('build'))
     monkeypatch.setattr(pipeline,'baseline_reports',lambda c,r,s:calls.append('baseline/'+s))
     monkeypatch.setattr(pipeline,'stock_reports',lambda c,r,s:calls.append('stock/'+s))
-    monkeypatch.setattr('momentum_risk_project.presentation_report.build_presentation', lambda *a, **k: None)
+    monkeypatch.setattr('momentum_risk_project.presentation_report.build_presentation', lambda *a, **k: calls.append('presentation'))
+    monkeypatch.setattr('momentum_risk_project.execution_study.run_execution_study', lambda *a, **k: calls.append('execution'))
     pipeline.run_all(c,root=tmp_path)
-    assert calls==['get','build','baseline/replication','stock/replication','baseline/extension','stock/extension']
+    assert calls==['get','build','baseline/replication','stock/replication','baseline/extension','stock/extension','execution','presentation']
     assert not (tmp_path/'notebooks').exists()
 
 
@@ -217,3 +218,16 @@ def test_external_crsp_cache_override(tmp_path, monkeypatch):
     assert configured_path(config, "results", tmp_path) == (
         tmp_path / config["paths"]["results"]
     )
+
+def test_explicit_download_acquires_exit_data_after_build_before_reports(tmp_path,monkeypatch):
+    from momentum_risk_project import pipeline
+    c=load_config();calls=[]
+    monkeypatch.setattr(pipeline,'get_data',lambda *a,**kw:calls.append('get'))
+    monkeypatch.setattr(pipeline,'build_dataset',lambda *a,**kw:calls.append('build'))
+    monkeypatch.setattr(pipeline,'baseline_reports',lambda *a,**kw:calls.append('report'))
+    monkeypatch.setattr(pipeline,'stock_reports',lambda *a,**kw:None)
+    monkeypatch.setattr('momentum_risk_project.execution_data.download_execution_exits',lambda *a,**kw:calls.append('exit_quotes'))
+    monkeypatch.setattr('momentum_risk_project.execution_study.run_execution_study',lambda *a,**kw:calls.append('execution'))
+    monkeypatch.setattr('momentum_risk_project.presentation_report.build_presentation',lambda *a,**kw:None)
+    pipeline.run_all(c,root=tmp_path,download=True)
+    assert calls==['get','build','exit_quotes','report','report','execution']

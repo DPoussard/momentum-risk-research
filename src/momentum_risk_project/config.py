@@ -41,6 +41,15 @@ def load_config(path=None, *, root=None):
         if a>b or a<start or b>end:raise ValueError("Window outside study: "+name)
     if pd.Period(c["windows"]["extension_disjoint"][0],freq="M")<=pd.Period(c["windows"]["paper_available_common"][1],freq="M"):
         raise ValueError("Extension must be disjoint")
+    execution=c.get("execution")
+    if execution is not None:
+        expected_execution={"results":"results/extension/execution","cost_bps":[0,10],
+            "financing_cost_bps":0,"decision":"preceding_month_end_after_close",
+            "fill":"next_observed_active_TR_close","missing_return":"zero_increment_not_fill_permission",
+            "order_lifetime":"day_resubmit_frozen_target",
+            "terminal_availability":"max_recorded_economic_source_dates",
+            "terminal_liquidation":"optional_actual_endpoint_only"}
+        if execution!=expected_execution:raise ValueError("Unsupported execution protocol; implement and validate before configuring")
     if not isinstance(c["seed"],int):raise ValueError("Seed must be integer")
     return c
 

@@ -97,9 +97,9 @@ cols[0].metric("Managed Sharpe",f"{managed['Sharpe (rf=0)']:.3f}",f"{managed['Sh
 cols[1].metric("Annual mean return",f"{managed['Annualized Mean Return']:.2%}",f"{100*(managed['Annualized Mean Return']-plain['Annualized Mean Return']):+.2f} pp",border=True,help="12 times monthly arithmetic mean; distinct from CAGR.")
 cols[2].metric("Annual volatility",f"{managed['Annualized Volatility']:.2%}",f"{100*(managed['Annualized Volatility']-plain['Annualized Volatility']):+.2f} pp",delta_color="inverse",border=True)
 cols[3].metric("Maximum drawdown",f"{managed['Maximum Drawdown']:.2%}",f"{100*(managed['Maximum Drawdown']-plain['Maximum Drawdown']):+.2f} pp",border=True,help="Includes starting wealth. A positive difference means a less severe drawdown.")
-st.caption(f"{MODEL_LABELS[risk_model]} · {'Net' if basis=='net' else 'Gross'} performance · "+(f"{fee:g}bp one-way · {METHOD_LABELS[method]}" if source=='rebuilt' and basis=='net' else 'no trading-cost deduction')+" · deltas compare risk managed with unmanaged")
+st.caption(f"Monthly paper-mode summary · {MODEL_LABELS[risk_model]} · {'Net' if basis=='net' else 'Gross'} performance · "+(f"{fee:g}bp one-way · {METHOD_LABELS[method]}" if source=='rebuilt' and basis=='net' else 'no trading-cost deduction')+" · deltas compare risk managed with unmanaged")
 
-overview,comparison,costs,data=st.tabs(["Performance","Model comparison","Trading & costs","Data & methodology"])
+overview,comparison,costs,execution,data=st.tabs(["Performance","Model comparison","Trading & costs","Execution realism","Data & methodology"])
 with overview:
     with st.container(border=True):
         row,options=st.columns([4,2])
@@ -220,3 +220,7 @@ with right:
     st.caption("Save the exact settings and study fingerprint")
     st.download_button("Download scenario JSON",data=json.dumps(view.metadata(snapshot,float(capital)),indent=2),file_name="momentum_scenario.json",mime="application/json",key="download_settings")
 st.caption("MOMENTUM / IEOR 4576 · Research replay of verified historical scenarios. No broker connection or order execution.")
+
+with execution:
+    from momentum_risk_project.execution_dashboard import render_execution_panel
+    render_execution_panel(snapshot,window,risk_model)
