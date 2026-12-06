@@ -2,6 +2,13 @@
 
 Replication and extension of Barroso and Santa-Clara (2015), *Momentum Has Its Moments*, Journal of Financial Economics. [Paper](https://doi.org/10.1016/j.jfineco.2014.11.010) · [Repository and team](https://github.com/yihang-hannah/momentum-risk-project) · [Contributors](https://github.com/yihang-hannah/momentum-risk-project/graphs/contributors).
 
+## Final deliverables
+
+- [Final manuscript (LaTeX source)](report/manuscript/main.tex) and [compilation instructions](report/manuscript/README.md).
+- [Presentation and speaker notes](report/README.md).
+
+The manuscript is a frozen deliverable; the current pipeline may include subsequent methodological changes.
+
 ## Team
 
 - David Poussard — dp3372
