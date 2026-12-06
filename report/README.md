@@ -1,4 +1,7 @@
-# Final-project presentation
+# Final-project report and presentation
+
+The [final manuscript](manuscript/main.tex) and [compilation instructions](manuscript/README.md) are preserved separately from the presentation.
+
 
 - `presentation.html`: offline 10-slide English talk plus nine Q&A slides; arrows, N for notes, A to switch between talk and appendix.
 - `presentation.pptx`: editable PowerPoint companion required by the rubric.
