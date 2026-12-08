@@ -1,3 +1,74 @@
+# Risk-Managed Momentum | Empirical Asset Pricing Research
+
+**David Poussard · Yihang Guo · Rong Ji** — Columbia University, Data-Driven Methods in Finance, December 2026.
+
+Replication and extension of [Barroso & Santa-Clara (2015), *Momentum Has Its Moments*](https://doi.org/10.1016/j.jfineco.2014.11.010). This personal research portfolio preserves the collaborative project's original Git history and is published with the coauthors' permission. The [original team repository](https://github.com/yihang-hannah/momentum-risk-project) remains the canonical collaborative source.
+
+## Research question
+
+Can dynamic volatility forecasts improve the risk-adjusted performance of equity momentum beyond a simple historical-volatility estimator, and do the benefits survive realistic trading costs and a more recent evaluation period?
+
+[Manuscript source](report/manuscript/main.tex) · [Manuscript compilation guide](report/manuscript/README.md) · [Presentation](report/README.md) · [Technical documentation](#momentum-risk-management) · [Original commit history](https://github.com/yihang-hannah/momentum-risk-project/commits/main/)
+
+## Selected empirical findings
+
+The integrated stock-account study reports the following annualized Sharpe ratios, net of 10 basis points in one-way stock transaction costs, on matched evaluation dates.
+
+| Strategy | Aug 1929–Dec 2011 | Jan 2012–Dec 2025 |
+| --- | ---: | ---: |
+| Unmanaged momentum | 0.443 | 0.105 |
+| Historical volatility | 0.869 | 0.262 |
+| EWMA | 0.913 | 0.262 |
+| GARCH(1,1) | 0.849 | 0.241 |
+
+Volatility management improves risk-adjusted performance relative to unmanaged momentum in both windows, but more complex forecasting does not consistently outperform the historical benchmark. The weaker later-sample results are retained rather than retuned away. These are reported integrated-pipeline results, distinct from the frozen manuscript's gross research tables; they are not independently rerun for this portfolio copy.
+
+**Manuscript figures:** [Cumulative strategy performance (PDF)](report/manuscript/cumulative_performance.pdf) · [Volatility forecasts (PDF)](report/manuscript/volatility_forecasts.pdf).
+
+## Methodology
+
+- Reconstruct winner-minus-loser momentum portfolios using CRSP and compare with Kenneth French benchmark returns.
+- Compare lagged 126-session historical volatility, EWMA and rolling GARCH(1,1), with a common 12% annual volatility target and matched holding dates.
+- Evaluate forecast accuracy and differences in squared forecast loss using HAC inference.
+- Model stock-level transaction costs, self-financing portfolio accounting, leverage caps and financing spreads.
+- Assess net Sharpe-ratio differences with paired circular moving-block bootstrap and sensitivity analyses.
+
+## My individual contributions — David Poussard
+
+The following contributions are documented in the original Git history; the final integrated implementation is collaborative.
+
+| Contribution | Evidence |
+| --- | --- |
+| GARCH volatility forecasting and empirical extension | [Commit](https://github.com/yihang-hannah/momentum-risk-project/commit/22abf56ec103c80e210d98689cadc61a79576d33) · [Model](src/momentum_risk_project/garch.py) |
+| GARCH distribution and estimation-window robustness | [Commit](https://github.com/yihang-hannah/momentum-risk-project/commit/5b865ef6425cc1c6dcf3c9e134579a593280c87c) · [Research code](src/momentum_risk_project/research/garch_robustness.py) |
+| EWMA volatility management and robustness | [Commit](https://github.com/yihang-hannah/momentum-risk-project/commit/9b6ec44d2087ebfbae6299f57e67d63517aba967) · [Research code](src/momentum_risk_project/research/ewma_robustness.py) |
+| Transaction costs, leverage, financing and statistical robustness extensions | [Commit](https://github.com/yihang-hannah/momentum-risk-project/commit/ff722db677ddd9d0b463f30d3cbbbae4b4e5ceb1) · [Bootstrap code](src/momentum_risk_project/research/statistical_robustness.py) |
+| CRSP extraction and reproducible cache workflows | [Commit](https://github.com/yihang-hannah/momentum-risk-project/commit/4482dbaf38a4e3be0ce16a2eb6ce6463bcc03331) |
+| Manuscript figures and final deliverable integration | [Figures commit](https://github.com/yihang-hannah/momentum-risk-project/commit/3e24c3c7336796ed636c9ae71729a85a59fe6e66) · [Manuscript commit](https://github.com/yihang-hannah/momentum-risk-project/commit/5862c7695e510d810d75284bb0e6b1b083432493) |
+
+## Explore the implementation
+
+| Area | Entry point |
+| --- | --- |
+| Volatility models | [Historical and EWMA](src/momentum_risk_project/volatility.py), [GARCH](src/momentum_risk_project/garch.py) |
+| Statistical evaluation | [Forecast tests](src/momentum_risk_project/garch_evaluation.py), [Bootstrap](src/momentum_risk_project/research/statistical_robustness.py) |
+| Portfolio implementation | [Stock-account backtest](src/momentum_risk_project/stock_backtest.py), [Leverage and financing](src/momentum_risk_project/research/leverage_financing_comparison.py) |
+| Research notebooks | [EWMA](notebooks/06_ewma_aligned_backtest.ipynb), [GARCH](notebooks/07_garch_aligned_backtest.ipynb) |
+| Validation | [Tests](tests/), [Reproducibility notes](report/reproducibility.md) |
+
+## Reproducibility
+
+Python 3.12; NumPy, pandas, statsmodels, arch and pytest. From the repository root in a Python environment:
+
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest -p no:cacheprovider tests/ -q
+```
+
+The team reports 145 passing tests for the integrated revision. Full empirical reproduction requires authorized WRDS/CRSP access and the configured data inputs. See the detailed instructions below and [data sources](report/data_sources.md). Do not commit provider extracts or credentials.
+
+---
+
 # Momentum Risk Management
 
 Replication and extension of Barroso and Santa-Clara (2015), *Momentum Has Its Moments*, Journal of Financial Economics. [Paper](https://doi.org/10.1016/j.jfineco.2014.11.010) · [Repository and team](https://github.com/yihang-hannah/momentum-risk-project) · [Contributors](https://github.com/yihang-hannah/momentum-risk-project/graphs/contributors).
