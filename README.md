@@ -23,7 +23,21 @@ The integrated stock-account study reports the following annualized Sharpe ratio
 
 Volatility management improves risk-adjusted performance relative to unmanaged momentum in both windows, but more complex forecasting does not consistently outperform the historical benchmark. The weaker later-sample results are retained rather than retuned away. These are reported integrated-pipeline results, distinct from the frozen manuscript's gross research tables; they are not independently rerun for this portfolio copy.
 
-**Manuscript figures:** [Cumulative strategy performance (PDF)](report/manuscript/cumulative_performance.pdf) · [Volatility forecasts (PDF)](report/manuscript/volatility_forecasts.pdf).
+### Selected manuscript figures
+
+These figures are from the frozen manuscript analysis, not the later integrated net stock-account comparison above.
+
+**Cumulative strategy performance**
+
+![Cumulative strategy performance from the manuscript](report/manuscript/cumulative_performance.png)
+
+[Vector PDF](report/manuscript/cumulative_performance.pdf)
+
+**Volatility forecasts**
+
+![Volatility forecasts from the manuscript](report/manuscript/volatility_forecasts.png)
+
+[Vector PDF](report/manuscript/volatility_forecasts.pdf)
 
 ## Methodology
 
