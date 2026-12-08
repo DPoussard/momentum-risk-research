@@ -4,11 +4,13 @@
 
 Replication and extension of [Barroso & Santa-Clara (2015), *Momentum Has Its Moments*](https://doi.org/10.1016/j.jfineco.2014.11.010). This personal research portfolio preserves the collaborative project's original Git history and is published with the coauthors' permission. The [original team repository](https://github.com/yihang-hannah/momentum-risk-project) remains the canonical collaborative source.
 
+**[Read the full research paper (PDF, 31 pages)](report/manuscript/paper.pdf)**
+
 ## Research question
 
 Can dynamic volatility forecasts improve the risk-adjusted performance of equity momentum beyond a simple historical-volatility estimator, and do the benefits survive realistic trading costs and a more recent evaluation period?
 
-[Manuscript source](report/manuscript/main.tex) · [Manuscript compilation guide](report/manuscript/README.md) · [Presentation](report/README.md) · [Technical documentation](#momentum-risk-management) · [Original commit history](https://github.com/yihang-hannah/momentum-risk-project/commits/main/)
+[Research paper (PDF)](report/manuscript/paper.pdf) · [Manuscript source](report/manuscript/main.tex) · [Manuscript compilation guide](report/manuscript/README.md) · [Presentation](report/README.md) · [Technical documentation](#momentum-risk-management) · [Original commit history](https://github.com/yihang-hannah/momentum-risk-project/commits/main/)
 
 ## Selected empirical findings
 
