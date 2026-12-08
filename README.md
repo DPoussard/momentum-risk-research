@@ -81,7 +81,7 @@ python -m pip install -e ".[dev]"
 python -m pytest -p no:cacheprovider tests/ -q
 ```
 
-The team reports 145 passing tests for the integrated revision. Full empirical reproduction requires authorized WRDS/CRSP access and the configured data inputs. See the detailed instructions below and [data sources](report/data_sources.md). Do not commit provider extracts or credentials.
+Independent local validation (December 7, 2026; revision `f2c0266`): **182 passed, 2 skipped, 0 failed** in 44.28 seconds using the command above. The skipped tests were not investigated in this validation. Full empirical reproduction requires authorized WRDS/CRSP access and the configured data inputs. See the detailed instructions below and [data sources](report/data_sources.md). Do not commit provider extracts or credentials.
 
 ---
 
